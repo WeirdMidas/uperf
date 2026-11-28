@@ -4,21 +4,22 @@ An Android user-space performance controller that implements most kernel-space u
 
 ## Main Features
 
-- Dynamically set parameters to control performance release based on the identified scenario type, supporting all `sysfs` nodes.
-- Supports dynamically binding the UI-related threads of the currently operating app to the high-performance cluster.
-- Reads Android touchscreen input signals from the Linux layer, recognizing clicks and swipes.
-- Actively samples system load to identify heavy loads, such as during app startup.
-- Monitors cpuset group update operations to identify app switching.
-- Monitors wake lock update operations to identify whether the screen is off.
-- Monitors notifications sent by hooks injected into Surfaceflinger to identify rendering start, lag, and end.
-- Supports Android 8.0-16.
-- Supports arm64-v8a.
-- Supports most, if not all, Root Managers.
-- Compatible only with Snapdragon SoCs that use Scheduler EAS.
-- SELinux maintains `enforcing` in most cases unless SfAnalysis injection fails.
-- SfAnalysis is optional; only use it if your device is compatible (i.e., doesn't freeze on the boot screen). With SfAnalysis, you gain a little stability under heavy load, but don't expect too much.
-- Does not depend on any Android application layer framework or third-party kernel.
-- Provides parameter-tuned configuration files for most popular hardware platforms.
+- Dynamically set parameters to control performance release based on the identified scenario type, supporting all `sysfs` nodes
+- Supports dynamically binding the UI-related threads of the currently operating app to the Big or Prime cluster based on demand
+- Dynamically controls `core_ctl` to set the number of online CPUs based on demand, reducing power leakage during light/medium loads
+- Reads Android touchscreen input signals from the Linux layer, recognizing clicks and swipes
+- Actively samples system load to identify heavy loads, such as during app startup
+- Monitors cpuset group update operations to identify app switching
+- Monitors wake lock update operations to identify whether the screen is off
+- Monitors notifications sent by hooks injected into Surfaceflinger to identify rendering start, lag, and end
+- Supports Android 8.0-16
+- Supports only arm64
+- Supports only Magisk
+- Supports only Snapdragon SoCs that use EAS
+- SELinux maintains `enforcing` in most cases unless SfAnalysis injection fails
+- SfAnalysis is optional. Because it is VERY dependent on compatibility, it may not work on Android 15+
+- Does not depend on any Android application layer framework or third-party kernel
+- Provides parameter-tuned configuration files for most popular hardware platforms
 
 ## Supported SOCs at the moment
 
@@ -37,6 +38,9 @@ SDM662/SDM680/SDM685
 SDM665 
 SDM636/SDM660
 ```
+
+## Documentation and Reference Guide
+
 ## Download
 
 https://github.com/WeirdMidas/uperf/releases
@@ -45,34 +49,34 @@ https://github.com/WeirdMidas/uperf/releases
 
 ### Magisk Method
 
-1. After downloading, flash it via Magisk Manager. Magisk version must be at least 18.0.     
-2. After rebooting, check `/sdcard/Android/yc/uperf/uperf_log.txt` to see if uperf starts automatically.
+1. After downloading, flash it via Magisk Manager. Magisk version must be at least 24.8     
+2. After rebooting, check `/sdcard/Android/yc/uperf/uperf_log.txt` to see if uperf starts automatically
 
 ### Manual Installation
 
-1. If your device cannot install Magisk and you have root access.       
-2. Manually extract the downloaded file, for example, to `/data/uperf`.      
-3. Modify the permissions of `setup_uperf.sh`, `run_uperf.sh`, and `initsvc_uperf.sh` to 755.     
-4. Execute `setup_uperf.sh` to complete the installation and check the output for errors.      
-5. Execute `run_uperf.sh` to start uperf and check the output for errors.      
-6. Open `/data/cache/injector.log` and check if sfanalysis injection was successful.     
-7. If associated with auto-starting a third-party app, set `run_uperf.sh` to execute after boot.     
-8. If associated with auto-starting a system startup script, insert `sh /data/uperf/initsvc_uperf.sh`.     
-9. After rebooting, check `/sdcard/yc/uperf/uperf_log.txt` to check if uperf starts normally.
+1. If your device cannot install Magisk and you have root access      
+2. Manually extract the downloaded file, for example, to `/data/uperf`      
+3. Modify the permissions of `setup_uperf.sh`, `run_uperf.sh`, and `initsvc_uperf.sh` to 755    
+4. Execute `setup_uperf.sh` to complete the installation and check the output for errors      
+5. Execute `run_uperf.sh` to start uperf and check the output for errors      
+6. Open `/data/cache/injector.log` and check if sfanalysis injection was successful     
+7. If associated with auto-starting a third-party app, set `run_uperf.sh` to execute after boot     
+8. If associated with auto-starting a system startup script, insert `sh /data/uperf/initsvc_uperf.sh`     
+9. After rebooting, check `/sdcard/yc/uperf/uperf_log.txt` to check if uperf starts normally
 
 ### Performance Mode Switching
 
 #### Modifying the Default Performance Mode at Startup
 
-1. Open `/sdcard/Android/yc/uperf/cur_powermode.txt`.
+1. Open `/sdcard/Android/yc/uperf/cur_powermode.txt`
 
 2. Modify `auto`, where `auto` is the default performance mode used after boot. Available modes include:
 
-- `auto` dynamically responds based on the app being used.   
-- `balance` balanced mode, slightly smoother than the factory default while saving power.    
-- `powersave` powersave mode, ensuring basic smoothness while minimizing power consumption.   
-- `performance` performance mode, ensures that the scheduler is performance-oriented with an impact on energy consumption.    
-- `fast` fast/benchmark mode, It seeks absolute performance based on the TDP of the device chassis.
+- `auto` dynamically responds based on the app being used   
+- `balance` balanced mode, slightly smoother than the factory default while saving power   
+- `powersave` powersave mode, ensuring basic smoothness while minimizing power consumption   
+- `performance` performance mode, ensures that the scheduler is performance-oriented with an impact on energy consumption       
+- `fast` fast/benchmark mode, It seeks absolute performance based on the TDP of the device chassis
 
 3. Reboot
 
@@ -87,7 +91,7 @@ Method 2: Install [Scene](https://www.coolapk.com/apk/com.omarea.vtools) and bin
 Q: Does it negatively impact standby power consumption?    
 A: Uperf's implementation incorporates numerous low-power optimizations, resulting in very low power consumption during operation. Furthermore, the pre-built configuration file's standby mode reduces the number of cores woken up during standby and uses conservative upsampling parameters. Standby power consumption optimization primarily relies on reducing the proportion of wake-up time; Uperf can further reduce standby power consumption on this basis.     
 
-Q: Why is it still power-consuming even with Uperf?    
+Q: Why is it still power-consuming even with Uperf?     
 A: The power consumption of the SOC's AP portion mainly depends on the computational load and the frequency used. Uperf can only control performance release and improve frequency selection to reduce power consumption. If the background application's computational load is very high, it cannot significantly extend battery life. This issue can be located using the process manager in the Scene toolbox.    
 
 Q: Should I disable system temperature control?     
